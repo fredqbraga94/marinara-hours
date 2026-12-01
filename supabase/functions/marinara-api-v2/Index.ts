@@ -1560,6 +1560,7 @@ Deno.serve(async (req) => {
         "manager_stock_supplier_rename",
         "manager_units",
         "manager_unit_set",
+        "manager_staff_move_unit",
         "manager_temp_today",
         "manager_temp_week",
         "manager_temp_equipment_save",
@@ -3404,6 +3405,28 @@ Deno.serve(async (req) => {
           ? await supabase.rpc("manager_units", { p_manager_id: managerStatus.id })
           : await supabase.rpc("manager_unit_set", { p_manager_id: managerStatus.id, p_location: typeof body.location === "string" ? body.location : null });
         if (error) return managerDbError(error, "Unable to change the unit");
+        return json({ success: true, action, data });
+      }
+
+      // Move a person to another unit (Administrator only; their hours and
+      // roster go with them, so the app asks to close the pay week first).
+      if (action === "manager_staff_move_unit") {
+        if (!isGeneralManager) return json({ error: "Only the Administrator can move someone to another unit.", code: "GM_REQUIRED" }, 403);
+        const staffId = typeof body.staff_id === "string" ? body.staff_id.trim() : "";
+        const location = typeof body.location === "string" ? body.location : "";
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(staffId)) {
+          return json({ error: "Staff member not found", code: "STAFF_NOT_FOUND" }, 404);
+        }
+        if (!["Hawthorne", "Paddington", "Clayfield"].includes(location)) {
+          return json({ error: "Choose the unit.", code: "INVALID_INPUT" }, 400);
+        }
+        const { data, error } = await supabase.rpc("mh_staff_move_unit", { p_manager_id: managerStatus.id, p_staff_id: staffId, p_location: location });
+        if (error) {
+          if (dbErrorCode(error) === "STAFF_CLOCKED_IN") return json({ error: "They are clocked in now. Clock them out first.", code: "STAFF_CLOCKED_IN" }, 409);
+          if (dbErrorCode(error) === "INVALID_ROLE") return json({ error: "The Administrator can't be moved.", code: "INVALID_ROLE" }, 400);
+          return managerDbError(error, "Unable to move this person");
+        }
+        if (!data) return json({ error: "This is not ready yet.", code: "NOT_READY" }, 503);
         return json({ success: true, action, data });
       }
 
