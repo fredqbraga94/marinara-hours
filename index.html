@@ -6097,7 +6097,7 @@ function renderTeamMember(person, visa) {
                     <div class="team-move-unit-row">
                       <select class="team-move-unit-select" aria-label="Move to unit">
                         <option value="">Move to…</option>
-                        ${["Hawthorne", "Paddington", "Clayfield"].filter(u => u !== teamUnit).map(u => `<option value="${u}">${u}</option>`).join("")}
+                        ${["Hawthorne", "Palm Beach", "Clayfield"].filter(u => u !== teamUnit).map(u => `<option value="${u}">${u}</option>`).join("")}
                       </select>
                       <button type="button" class="back-btn team-move-unit-btn" data-staff-id="${escapeHtml(person.id)}">Move</button>
                     </div>

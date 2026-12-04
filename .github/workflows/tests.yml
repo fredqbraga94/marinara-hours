@@ -70,6 +70,7 @@ jobs:
       - run: npm run test:product-links
       - run: npm run test:price-blips
       - run: npm run test:move-unit
+      - run: npm run test:unit-palm-beach
       - run: npm run test:notes
       - run: npm run test:ingredient-edit
       - run: npm run test:temp-reminder
