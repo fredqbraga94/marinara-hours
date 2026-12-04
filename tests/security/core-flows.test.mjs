@@ -33,8 +33,8 @@ test('staff cannot invoke manager APIs or override self identity; forged tokens 
  assert.doesNotMatch(JSON.stringify(r.body),/Test General Manager/);
  assert.equal((await call(handler,{action:'session_my_hours',token:'forged',device:devices[4]})).status,401);
 });
-test('managers cannot read or modify people in Clayfield or Paddington',async()=>{
- for(const [n,location] of [[20,'Clayfield'],[21,'Paddington']]){
+test('managers cannot read or modify people in Clayfield or Palm Beach',async()=>{
+ for(const [n,location] of [[20,'Clayfield'],[21,'Palm Beach']]){
   await db.admin.query(`insert into staff(id,name,pin_hash,department,location,role,active) values ('${ID(n)}','Test ${location}',extensions.crypt('${920000+n}',extensions.gen_salt('bf',6)),'Kitchen','${location}','manager',true)`);
   await login(n,String(920000+n));
   const team=await api(n,{action:'manager_team'});assert.equal(team.status,200,JSON.stringify(team.body));
@@ -74,7 +74,7 @@ test('approved Administrator unit switch remains usable; the owner manages the d
  assert.equal((await api(1,{action:'manager_unit_set',location:'Clayfield'})).status,200);
  const team=await api(1,{action:'manager_team'});assert.equal(team.status,200);assert.match(JSON.stringify(team.body),/Test Clayfield/);assert.doesNotMatch(JSON.stringify(team.body),/Test Kitchen A/);
  const list=await api(1,{action:'manager_devices'});assert.equal(list.status,200);assert.doesNotMatch(JSON.stringify(list.body),/Test Kitchen A/,'no Hawthorne people while looking at Clayfield');
- assert.equal((await api(2,{action:'manager_unit_set',location:'Paddington'})).status,403);
+ assert.equal((await api(2,{action:'manager_unit_set',location:'Palm Beach'})).status,403);
  assert.equal((await api(1,{action:'manager_unit_set',location:'Hawthorne'})).status,200);
 });
 test('PIN change keeps initiating session and revokes the other session atomically',async()=>{

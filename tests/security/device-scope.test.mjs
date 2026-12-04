@@ -102,12 +102,12 @@ test('the Administrator manages the devices of the unit they are looking at; a c
  const list=await api(1,{action:'manager_devices'});assert.equal(list.status,200);
  assert.equal(list.body.data.devices.some(d=>d.id===clay),true,'Clayfield devices while looking at Clayfield');
  assert.equal((await api(1,{action:'manager_device_rename',device_id:clay,label:'Synthetic Clayfield tablet'})).status,200);
- assert.equal((await api(1,{action:'manager_unit_set',location:'Paddington'})).status,200);
- const code=await api(1,{action:'manager_device_code',label:'Synthetic Paddington tablet'});assert.equal(code.status,200,JSON.stringify(code.body));
+ assert.equal((await api(1,{action:'manager_unit_set',location:'Palm Beach'})).status,200);
+ const code=await api(1,{action:'manager_device_code',label:'Synthetic Palm Beach tablet'});assert.equal(code.status,200,JSON.stringify(code.body));
  const tablet=newDeviceSecret();
  const paired=await call(h,{action:'device_pair',device:tablet,code:code.body.data.code});assert.equal(paired.status,200,JSON.stringify(paired.body));
- assert.equal(await one(`select management_location from auth_devices where id='${paired.body.data?.device_id||paired.body.device_id||'00000000-0000-0000-0000-000000000000'}'`)||await one(`select management_location from auth_devices where label='Synthetic Paddington tablet'`),'Paddington');
- assert.equal((await api(1,{action:'manager_devices'})).body.data.devices.some(d=>d.label==='Synthetic Paddington tablet'),true);
+ assert.equal(await one(`select management_location from auth_devices where id='${paired.body.data?.device_id||paired.body.device_id||'00000000-0000-0000-0000-000000000000'}'`)||await one(`select management_location from auth_devices where label='Synthetic Palm Beach tablet'`),'Palm Beach');
+ assert.equal((await api(1,{action:'manager_devices'})).body.data.devices.some(d=>d.label==='Synthetic Palm Beach tablet'),true);
  assert.equal((await api(1,{action:'manager_unit_set',location:'Hawthorne'})).status,200);
- assert.equal((await api(1,{action:'manager_devices'})).body.data.devices.some(d=>d.label==='Synthetic Paddington tablet'),false,'back home: Paddington tablet not listed');
+ assert.equal((await api(1,{action:'manager_devices'})).body.data.devices.some(d=>d.label==='Synthetic Palm Beach tablet'),false,'back home: Palm Beach tablet not listed');
 });
