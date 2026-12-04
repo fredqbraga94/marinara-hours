@@ -55,6 +55,9 @@ try {
     assert.deepEqual(names(await units(vNew, 1, gm)), ["Hawthorne", "Paddington", "Clayfield"]);
     assert.equal((await api(vNew, 1, gm, { action: "manager_staff_move_unit", staff_id: ID(6), location: "Paddington" })).status, 200);
     assert.equal((await api(vNew, 1, gm, { action: "manager_unit_set", location: "Paddington" })).status, 200);
+    // As on the live databases: a check on the staff's unit.
+    await db.admin.query(`alter table public.staff drop constraint if exists staff_location_check`);
+    await db.admin.query(`alter table public.staff add constraint staff_location_check check (location = any (array['Hawthorne', 'Paddington', 'Clayfield']))`);
     await db.admin.query(`insert into public.auth_devices (label, management_location) select 'Synthetic tablet', 'Paddington' where exists (select 1 from information_schema.columns where table_name = 'auth_devices' and column_name = 'label')`).catch(() => {});
   });
   await check("migration applies and runs twice; everything in Paddington is now in Palm Beach", async () => {
@@ -68,6 +71,8 @@ try {
     }
     assert.deepEqual(left, [], "nothing left under Paddington");
     assert.equal(await one(`select count(*) from public.auth_devices where management_location = 'Paddington'`), "0");
+    assert.match(await one(`select pg_get_constraintdef(oid) from pg_constraint where conname = 'staff_location_check'`), /'Palm Beach'/);
+    assert.equal(await one(`select count(*) from pg_constraint where contype = 'c' and pg_get_constraintdef(oid) like '%Paddington%'`), "0");
   });
   await check("the Administrator sees Palm Beach, is still looking at it, and can switch to it; Paddington is refused", async () => {
     const u = await units(vNew, 1, gm);
