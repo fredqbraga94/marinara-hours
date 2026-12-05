@@ -46,7 +46,7 @@
     const place=$('managerLocation').textContent;
     $('rmSettingsContent').innerHTML=tab==='General'?`<h3>Business Information</h3><dl><dt>Restaurant</dt><dd>Marinara Ristorante Cafe</dd><dt>Unit</dt><dd>${escapeHtml(place)}</dd></dl><p class="rm-data-note">Address, phone and ABN will be added here later.</p>`:tab==='Locations'?unitsHtml(place):tab==='Hours'?'<h3>Service times</h3><p class="rm-data-note">Lunch and dinner times are set in the Roster.</p>'+row('Roster','View weekly shifts','rosterCard','roster'):`<h3>Public Holidays</h3>${holidayListHtml() || '<p class="rm-data-note">Open Home to load the public holidays.</p>'}`;
   }
-  // Units: the Administrator can look at Paddington or Clayfield; everything
+  // Units: the Administrator can look at Palm Beach or Clayfield; everything
   // then works in that unit (their own clock stays in their own unit).
   let units=null;
   function unitsHtml(place){

@@ -3397,7 +3397,7 @@ Deno.serve(async (req) => {
       }
 
       // =========================
-      // UNITS (Administrator: look at Hawthorne, Paddington or Clayfield)
+      // UNITS (Administrator: look at Hawthorne, Palm Beach or Clayfield)
       // =========================
       if (action === "manager_units" || action === "manager_unit_set") {
         if (!isGeneralManager) return json({ error: "Only the Administrator can change the unit.", code: "GM_REQUIRED" }, 403);
@@ -3417,7 +3417,8 @@ Deno.serve(async (req) => {
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(staffId)) {
           return json({ error: "Staff member not found", code: "STAFF_NOT_FOUND" }, 404);
         }
-        if (!["Hawthorne", "Paddington", "Clayfield"].includes(location)) {
+        // The database holds the list of units (mh_units).
+        if (!location || location.length > 40) {
           return json({ error: "Choose the unit.", code: "INVALID_INPUT" }, 400);
         }
         const { data, error } = await supabase.rpc("mh_staff_move_unit", { p_manager_id: managerStatus.id, p_staff_id: staffId, p_location: location });

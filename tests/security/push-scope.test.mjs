@@ -22,7 +22,7 @@ await db.exec(`create role anon; create role authenticated; create role service_
  insert into staff values
  ('${id(1)}','Hawthorne GM','manager','Hawthorne',true),
  ('${id(2)}','Clayfield GM','manager','Clayfield',true),
- ('${id(3)}','Paddington GM','manager','Paddington',true),
+ ('${id(3)}','Palm Beach GM','manager','Palm Beach',true),
  ('${id(4)}','Hawthorne KM','kitchen_manager','Hawthorne',true),
  ('${id(5)}','Worker','staff','Hawthorne',true);
  ${[1,2,3,4].map(n=>`insert into push_subscriptions(endpoint,staff_id,location) select '${endpoint(n)}',id,location from staff where id='${id(n)}';`).join('\n')}`);

@@ -37,7 +37,7 @@ for(const [size,options] of [['iphone',devices['iPhone 13']],['desktop',{viewpor
  await page.locator(`#teamList [data-team-row="${K}"] .team-edit-btn`).click();
  const box=page.locator(`${panel} [data-move-unit]`);await box.waitFor({state:'visible'});
  assert.match(await box.innerText(),/Works in Hawthorne[\s\S]*hours and roster with them/);
- assert.deepEqual(await box.locator('option').allInnerTexts(),['Move to…','Paddington','Clayfield']);
+ assert.deepEqual(await box.locator('option').allInnerTexts(),['Move to…','Palm Beach','Clayfield']);
  assert.equal(await page.locator(`[data-edit-panel="${A}"] [data-move-unit]`).count(),0,'an Administrator account cannot be moved');
  assert.equal(await page.locator(`[data-edit-panel="${S}"] [data-move-unit]`).count(),1,'staff can be moved too');
  const btn=box.locator('.team-move-unit-btn');
@@ -51,7 +51,7 @@ for(const [size,options] of [['iphone',devices['iPhone 13']],['desktop',{viewpor
  await page.screenshot({path:`tmp/qa/${size}-move-unit.png`,fullPage:true});
  const over=await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth);assert.equal(over,false,'no sideways scroll');
  // Choosing another unit resets the confirmation.
- await box.locator('select').selectOption('Paddington');assert.equal((await btn.innerText()).trim(),'Move');
+ await box.locator('select').selectOption('Palm Beach');assert.equal((await btn.innerText()).trim(),'Move');
  await box.locator('select').selectOption('Clayfield');await btn.click();
  await page.evaluate(()=>{window.__fail='They are clocked in now. Clock them out first.';});
  await btn.click();

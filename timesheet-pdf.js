@@ -126,7 +126,7 @@
     return {level:PAGINATED_LEVEL, paginate:true};
   }
 
-  // The unit (Hawthorne, Paddington, Clayfield): on the PDF and in the file name,
+  // The unit (Hawthorne, Palm Beach, Clayfield): on the PDF and in the file name,
   // so the timesheets sent to accounting say which restaurant they are for.
   const unitName = report => String(report.unit || 'Hawthorne').replace(/[^\x20-\x7E]/g, '').toUpperCase();
   function drawFrame(doc, report, page, pages) {

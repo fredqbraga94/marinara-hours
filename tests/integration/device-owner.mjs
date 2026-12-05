@@ -54,17 +54,17 @@ try {
     assert.equal((await api(1, {action: 'manager_device_unlock', device_id: clay})).status, 200);
     return 'Clayfield managed';
   });
-  await check('a code made while looking at Paddington pairs a tablet into Paddington', async () => {
-    assert.equal((await api(1, {action: 'manager_unit_set', location: 'Paddington'})).status, 200);
-    const code = await api(1, {action: 'manager_device_code', label: 'Synthetic Paddington tablet'});
+  await check('a code made while looking at Palm Beach pairs a tablet into Palm Beach', async () => {
+    assert.equal((await api(1, {action: 'manager_unit_set', location: 'Palm Beach'})).status, 200);
+    const code = await api(1, {action: 'manager_device_code', label: 'Synthetic Palm Beach tablet'});
     assert.equal(code.status, 200, JSON.stringify(code.body));
     const paired = await call(h, {action: 'device_pair', device: newDeviceSecret(), code: code.body.data.code});
     assert.equal(paired.status, 200, JSON.stringify(paired.body));
-    assert.equal(await one(`select management_location from public.auth_devices where label='Synthetic Paddington tablet'`), 'Paddington');
-    assert.equal((await api(1, {action: 'manager_devices'})).body.data.devices.some(d => d.label === 'Synthetic Paddington tablet'), true);
+    assert.equal(await one(`select management_location from public.auth_devices where label='Synthetic Palm Beach tablet'`), 'Palm Beach');
+    assert.equal((await api(1, {action: 'manager_devices'})).body.data.devices.some(d => d.label === 'Synthetic Palm Beach tablet'), true);
     assert.equal((await api(1, {action: 'manager_unit_set', location: 'Hawthorne'})).status, 200);
-    assert.equal((await api(1, {action: 'manager_devices'})).body.data.devices.some(d => d.label === 'Synthetic Paddington tablet'), false);
-    return 'Paddington';
+    assert.equal((await api(1, {action: 'manager_devices'})).body.data.devices.some(d => d.label === 'Synthetic Palm Beach tablet'), false);
+    return 'Palm Beach';
   });
   await check('only the owner changes the device mode (several units active); managers cannot manage devices', async () => {
     const k = await api(2, {action: 'manager_auth_mode', mode: 'enforce'});
