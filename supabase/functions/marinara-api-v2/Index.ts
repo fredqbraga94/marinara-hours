@@ -338,6 +338,7 @@ const MANAGER_MESSAGES: Record<string, [number, string]> = {
   GM_REQUIRED: [403, "Only the General Manager can manage manager accounts"],
   NOT_A_MANAGER: [400, "Permissions can only be set for Kitchen and Floor Managers"],
   MANAGER_REQUIRED: [403, "Manager access required"],
+  UNIT_DENIED: [403, "You don't have access to that unit."],
   SHIFT_APPROVED: [400, "Approved shifts cannot be changed. Reopen the shift first."],
   SHIFT_STILL_OPEN: [400, "Active shifts cannot be changed here"],
   SHIFT_OVERLAP: [409, "This shift overlaps another shift for the same person."],
@@ -1561,6 +1562,8 @@ Deno.serve(async (req) => {
         "manager_units",
         "manager_unit_set",
         "manager_staff_move_unit",
+        "manager_extra_units",
+        "manager_extra_units_set",
         "manager_temp_today",
         "manager_temp_week",
         "manager_temp_equipment_save",
@@ -1701,11 +1704,11 @@ Deno.serve(async (req) => {
       );
     }
 
-    // The Administrator can look at another unit (manager_unit_view): every
-    // manager action then works in that unit. Before the migration the
-    // function does not exist and the Administrator stays in their own unit.
+    // The Administrator (or a manager given extra units) can look at another
+    // unit (manager_unit_view): every manager action then works in that unit.
+    // Before the migration the function does not exist and they stay home.
     const homeLocation = managerStatus.location || "Hawthorne";
-    if (managerStatus.role === "manager") {
+    if (["manager", "kitchen_manager", "floor_manager"].includes(managerStatus.role)) {
       const { data: unit, error: unitError } = await supabase.rpc("mh_unit_of", { p_staff_id: managerStatus.id });
       if (!unitError && typeof unit === "string" && unit) managerStatus.location = unit;
     }
@@ -3399,12 +3402,35 @@ Deno.serve(async (req) => {
       // =========================
       // UNITS (Administrator: look at Hawthorne, Palm Beach or Clayfield)
       // =========================
+      // Kitchen and Floor Managers too, for the extra units the Administrator gave
+      // them (the database checks which).
       if (action === "manager_units" || action === "manager_unit_set") {
-        if (!isGeneralManager) return json({ error: "Only the Administrator can change the unit.", code: "GM_REQUIRED" }, 403);
         const { data, error } = action === "manager_units"
           ? await supabase.rpc("manager_units", { p_manager_id: managerStatus.id })
           : await supabase.rpc("manager_unit_set", { p_manager_id: managerStatus.id, p_location: typeof body.location === "string" ? body.location : null });
         if (error) return managerDbError(error, "Unable to change the unit");
+        return json({ success: true, action, data });
+      }
+
+      // Extra units of Kitchen and Floor Managers (Administrator only).
+      if (action === "manager_extra_units" || action === "manager_extra_units_set") {
+        if (!isGeneralManager) return json({ error: "Only the Administrator can give access to other units.", code: "GM_REQUIRED" }, 403);
+        if (action === "manager_extra_units") {
+          const { data, error } = await supabase.rpc("mh_manager_extra_units", { p_manager_id: managerStatus.id });
+          if (error) return managerDbError(error, "Unable to load the units");
+          return json({ success: true, action, data });
+        }
+        const staffId = typeof body.staff_id === "string" ? body.staff_id.trim() : "";
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(staffId)) {
+          return json({ error: "Staff member not found", code: "STAFF_NOT_FOUND" }, 404);
+        }
+        const locations = Array.isArray(body.locations) ? body.locations : null;
+        if (!locations || locations.length > 10 || locations.some((l: unknown) => typeof l !== "string" || !l || l.length > 40)) {
+          return json({ error: "Choose the units.", code: "INVALID_INPUT" }, 400);
+        }
+        const { data, error } = await supabase.rpc("mh_manager_extra_units_set", { p_manager_id: managerStatus.id, p_staff_id: staffId, p_locations: locations });
+        if (error) return managerDbError(error, "Unable to save the units");
+        if (!data) return json({ error: "This is not ready yet.", code: "NOT_READY" }, 503);
         return json({ success: true, action, data });
       }
 

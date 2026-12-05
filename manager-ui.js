@@ -50,9 +50,20 @@
   // then works in that unit (their own clock stays in their own unit).
   let units=null;
   function unitsHtml(place){
-    if(!isAdmin())return `<h3>${escapeHtml(place)}</h3><p>This is your unit.</p>`;
+    if(!isAdmin()&&!multiUnit)return `<h3>${escapeHtml(place)}</h3><p>This is your unit.</p>`;
     if(!units){loadUnits();return '<h3>Units</h3><p class="rm-data-note">Loading…</p>';}
     return `<h3>Units</h3><p class="rm-data-note">Choose the unit to look at. Team, hours, roster, stock, temperatures and new people are in the unit you choose.</p><div class="rm-units">${units.units.map(u=>`<button type="button" class="rm-unit${u.location===units.current?' current':''}" data-rm-unit="${escapeHtml(u.location)}" ${u.location===units.current?'aria-current="true"':''}><span><strong>${escapeHtml(u.location)}</strong><small>${u.people} ${u.people===1?'person':'people'}</small></span><em>${u.location===units.current?'Viewing':'Switch'}</em></button>`).join('')}</div><p class="rm-data-note" id="rmUnitMsg" aria-live="polite"></p>`;
+  }
+  // A Kitchen or Floor Manager the Administrator gave more units to switches too.
+  let multiUnit=false,multiChecked='';
+  async function checkMultiUnit(){
+    let who='';try{who=sessionStorage.getItem('marinara_staff_identity')||'';}catch(_){}
+    const key=currentManagerRole+'|'+who+'|'+($('managerLocation').textContent||'');
+    if(multiChecked!==key)multiUnit=false;
+    if(isAdmin()||!['kitchen_manager','floor_manager'].includes(currentManagerRole)||multiChecked===key)return;
+    multiChecked=key;
+    try{const u=await managerApi('manager_units');multiUnit=(u?.units||[]).length>1;}catch(e){multiUnit=false;}
+    syncShell();
   }
   async function loadUnits(){
     try{units=await managerApi('manager_units');}catch(e){units={home:'',current:'',units:[]};}
@@ -98,7 +109,7 @@
     $('rmLocation').textContent=($('managerLocation').textContent||'Current unit')+' ⌄';
     // Areas the Administrator switched off for this manager disappear (the server refuses them anyway).
     document.querySelectorAll('[data-rm-go]').forEach(b=>b.classList.toggle('rm-no-access',blocked(b.dataset.rmGo)));
-    $('rmLocation').disabled=!isAdmin();
+    $('rmLocation').disabled=!isAdmin()&&!multiUnit;if(signedIn)checkMultiUnit();
     for(const id of Object.keys(AREA_OF)){const el=$(id);if(el&&el.classList.contains('rm-module'))el.classList.toggle('rm-no-access',!can(AREA_OF[id]));}
     $('rmScanInvoice').classList.toggle('rm-no-access',!can('invoices'));
     nav.querySelector('[data-manager-nav="finance"]').classList.toggle('rm-no-access',!can('invoices'));
