@@ -1431,6 +1431,9 @@ body.mgr-mode #recipesTabs button.selected { color: var(--ink, #000); }
 .team-choice span { display: grid; gap: 2px; font-size: 14px; color: #1d2328; }
 .team-choice b { font-weight: 600; }
 .team-choice small { font-size: 12.5px; color: #66717a; line-height: 1.35; }
+.team-extra-units-list { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0 8px; }
+.team-extra-units .team-check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0 !important; padding: 6px 0 !important; border: 0 !important; font-size: 15px; font-weight: 600; }
+.team-extra-units .team-check input { width: 22px !important; height: 22px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; flex: none; }
 .team-move-unit-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .team-move-unit-row select { flex: 1 1 160px; min-width: 0; font-size: 16px; padding: 10px; border: 1px solid #d6dbe0; border-radius: 10px; background: #fff; }
 /* Dish costs (Invoices → Costs → Dishes) */
@@ -6089,6 +6092,21 @@ function renderTeamMember(person, visa) {
             }
 
             ${
+              isGeneralManager && ["kitchen_manager", "floor_manager"].includes(person.role) && teamExtraUnits
+                ? `
+                  <div class="team-choice team-extra-units" data-extra-units="${escapeHtml(person.id)}">
+                    <div class="team-choice-title">Other units</div>
+                    <small>Also manages these units, with the same role and access as in ${escapeHtml(teamUnit)}. They switch unit at the top of the app.</small>
+                    <div class="team-extra-units-list">
+                      ${teamExtraUnits.units.filter(u => u !== teamUnit).map(u => `<label class="team-check"><input type="checkbox" value="${escapeHtml(u)}" ${(teamExtraUnits.byStaff[person.id] || []).includes(u) ? "checked" : ""}> ${escapeHtml(u)}</label>`).join("")}
+                    </div>
+                    <button type="button" class="back-btn team-extra-units-save" data-staff-id="${escapeHtml(person.id)}">Save units</button>
+                  </div>
+                `
+                : ""
+            }
+
+            ${
               isGeneralManager && person.role !== "manager"
                 ? `
                   <div class="team-choice team-move-unit" data-move-unit="${escapeHtml(person.id)}">
@@ -6124,6 +6142,26 @@ function renderTeamMember(person, visa) {
 
 let teamShowInactive = false;
 let teamUnit = "Hawthorne";
+// Administrator: the extra units of each Kitchen/Floor Manager ({units, byStaff}).
+let teamExtraUnits = null;
+document.addEventListener("click", async event => {
+  const btn = event.target.closest(".team-extra-units-save");
+  if (!btn) return;
+  const box = btn.closest("[data-extra-units]");
+  const msg = btn.closest(".team-edit-panel")?.querySelector(".team-edit-message");
+  const say = (text, ok) => { if (msg) { msg.textContent = text; msg.style.color = ok ? "#166534" : "#b91c1c"; } };
+  const locations = [...box.querySelectorAll("input[type=checkbox]:checked")].map(i => i.value);
+  btn.disabled = true;
+  try {
+    const r = await managerApi("manager_extra_units_set", { staff_id: btn.dataset.staffId, locations });
+    if (teamExtraUnits) teamExtraUnits.byStaff[btn.dataset.staffId] = r?.locations || locations;
+    say(locations.length ? `Saved: also manages ${locations.join(" and ")}.` : "Saved: only this unit.", true);
+  } catch (e) {
+    say(e.message || "Unable to save the units.", false);
+  } finally {
+    btn.disabled = false;
+  }
+});
 // Administrator: move a person to another unit (two taps; their hours and roster go with them).
 document.addEventListener("click", async event => {
   const btn = event.target.closest(".team-move-unit-btn");
@@ -6196,6 +6234,13 @@ async function loadTeamScreen() {
     teamLocation.textContent =
       data?.manager?.location || "Hawthorne";
     teamUnit = data?.manager?.location || "Hawthorne";
+    teamExtraUnits = null;
+    if (data?.manager?.role === "manager") {
+      try {
+        const x = await managerApi("manager_extra_units");
+        teamExtraUnits = { units: x?.units || [], byStaff: Object.fromEntries((x?.managers || []).map(m => [m.staff_id, m.locations || []])) };
+      } catch (_) { teamExtraUnits = null; }
+    }
 
     if (teamV2Count) {
       const activeCount = team.filter(p => p.active).length;
