@@ -72,6 +72,7 @@ jobs:
       - run: npm run test:move-unit
       - run: npm run test:unit-palm-beach
       - run: npm run test:extra-units
+      - run: npm run test:order-placed
       - run: npm run test:notes
       - run: npm run test:ingredient-edit
       - run: npm run test:temp-reminder
@@ -117,6 +118,7 @@ jobs:
       - run: npm run test:e2e:same-product
       - run: npm run test:e2e:move-unit
       - run: npm run test:e2e:extra-units
+      - run: npm run test:e2e:order-placed
       - run: npm run test:e2e:maintenance
   browser-webkit:
     # Safari's engine (what iPhones use) on Linux, with the iPhone 13 profile.
@@ -157,6 +159,7 @@ jobs:
       - run: npm run test:e2e:same-product:webkit
       - run: npm run test:e2e:move-unit:webkit
       - run: npm run test:e2e:extra-units:webkit
+      - run: npm run test:e2e:order-placed:webkit
       - run: npm run test:e2e:maintenance:webkit
   hardening:
     runs-on: ubuntu-24.04
