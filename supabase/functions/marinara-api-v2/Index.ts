@@ -1559,6 +1559,7 @@ Deno.serve(async (req) => {
         "manager_stock_count_save",
         "manager_stock_count_close",
         "manager_stock_supplier_rename",
+        "manager_stock_order_mark",
         "manager_units",
         "manager_unit_set",
         "manager_staff_move_unit",
@@ -4304,6 +4305,23 @@ Deno.serve(async (req) => {
           });
           if (error) return managerDbError(error, "Unable to rename the supplier");
           return json({ success: true, action, data: { supplier: data } });
+        }
+
+        // Mark one supplier's order on the list as placed (or not).
+        if (action === "manager_stock_order_mark") {
+          if (typeof body.placed !== "boolean" || (body.supplier != null && typeof body.supplier !== "string")) {
+            return json({ error: "Choose the order.", code: "INVALID_INPUT" }, 400);
+          }
+          const { data, error } = await supabase.rpc("manager_stock_order_mark", {
+            p_manager_id: managerStatus.id, p_location: location, p_department: department,
+            p_supplier: text(body.supplier ?? "", 80), p_placed: body.placed,
+          });
+          if (error) {
+            if (dbErrorCode(error) === "NO_COUNT") return json({ error: "Save a count first.", code: "NO_COUNT" }, 409);
+            return managerDbError(error, "Unable to mark the order");
+          }
+          if (!data) return json({ error: "This is not ready yet.", code: "NOT_READY" }, 503);
+          return json({ success: true, action, data });
         }
 
         if (action === "manager_stock_count_close") {
